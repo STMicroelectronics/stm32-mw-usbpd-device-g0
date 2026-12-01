@@ -35,6 +35,12 @@
 /* Private function prototypes -----------------------------------------------*/
 /* Private functions ---------------------------------------------------------*/
 void PORTx_IRQHandler(uint8_t PortNum);
+__WEAK void USBPD_HW_IF_TypeCEventDetected(uint8_t PortNum);
+
+__WEAK void USBPD_HW_IF_TypeCEventDetected(uint8_t PortNum)
+{
+  UNUSED(PortNum);
+}
 
 void USBPD_PORT0_IRQHandler(void)
 {
@@ -186,6 +192,7 @@ void PORTx_IRQHandler(uint8_t PortNum)
     if ((UCPD_SR_TYPECEVT1 == (_interrupt & UCPD_SR_TYPECEVT1))
         || (UCPD_SR_TYPECEVT2 == (_interrupt & UCPD_SR_TYPECEVT2)))
     {
+      USBPD_HW_IF_TypeCEventDetected(PortNum);
       /* Clear both interrupt */
       LL_UCPD_ClearFlag_TypeCEventCC1(hucpd);
       LL_UCPD_ClearFlag_TypeCEventCC2(hucpd);

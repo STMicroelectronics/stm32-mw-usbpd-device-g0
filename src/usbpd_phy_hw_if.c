@@ -343,7 +343,7 @@ void HW_SignalAttachement(uint8_t PortNum, CCxPin_TypeDef cc)
   /* Disabled non Rd line set CC line enable */
 #define INTERRUPT_MASK  UCPD_IMR_TXMSGDISCIE | UCPD_IMR_TXMSGSENTIE | UCPD_IMR_HRSTDISCIE  | UCPD_IMR_HRSTSENTIE |  \
   UCPD_IMR_TXMSGABTIE  | UCPD_IMR_TXUNDIE     | UCPD_IMR_RXORDDETIE  | UCPD_IMR_RXHRSTDETIE | \
-  UCPD_IMR_RXOVRIE     | UCPD_IMR_RXMSGENDIE
+  UCPD_IMR_RXOVRIE     | UCPD_IMR_RXMSGENDIE  | UCPD_IMR_TYPECEVT1IE | UCPD_IMR_TYPECEVT2IE
 
   MODIFY_REG(Ports[PortNum].husbpd->IMR, INTERRUPT_MASK, INTERRUPT_MASK);
 #endif /* !USBPDCORE_LIB_NO_PD */
@@ -399,14 +399,9 @@ void HW_SignalDetachment(uint8_t PortNum)
 #if !defined(_LOW_POWER) && !defined(USBPDM1_VCC_FEATURE_ENABLED)
   /* Enable only detection interrupt */
   WRITE_REG(Ports[PortNum].husbpd->IMR, UCPD_IMR_TYPECEVT1IE | UCPD_IMR_TYPECEVT2IE);
-#elif defined(_LOW_POWER)
-#if !defined(_DRP)
-  if (USBPD_PORTPOWERROLE_SRC == Ports[PortNum].params->PE_PowerRole)
-  {
-    /* Enable detection interrupt */
-    WRITE_REG(Ports[PortNum].husbpd->IMR, UCPD_IMR_TYPECEVT1IE | UCPD_IMR_TYPECEVT2IE);
-  }
-#endif /* !_DRP */
+#elif defined(_LOW_POWER) && defined(_SRC) && !defined(_DRP)
+  /* Enable detection interrupt */
+  WRITE_REG(Ports[PortNum].husbpd->IMR, UCPD_IMR_TYPECEVT1IE | UCPD_IMR_TYPECEVT2IE);
 #endif /* !_LOW_POWER && !USBPDM1_VCC_FEATURE_ENABLED */
 
   USBPD_HW_DeInit_DMATxInstance(PortNum);

@@ -148,7 +148,11 @@ typedef struct
 #if defined(_DRP) || defined(_SRC)
 #define CAD_DETACH_POLLING               40u
 #elif defined(_SNK)
+#if defined(_LOW_POWER)
+#define CAD_DETACH_POLLING               20u
+#else
 #define CAD_DETACH_POLLING               100u
+#endif /* _LOW_POWER */
 #endif /* _DRP || _SRC */
 
 #if defined(_LOW_POWER)
@@ -982,13 +986,8 @@ uint32_t CAD_StateMachine(uint8_t PortNum, USBPD_CAD_EVENT *pEvent, CCxPin_TypeD
       LL_UCPD_EnableIT_TypeCEventCC2(Ports[PortNum].husbpd);
       LL_UCPD_EnableIT_TypeCEventCC1(Ports[PortNum].husbpd);
 #elif defined(_LOW_POWER)
-      /* If port role is source */
-      if (USBPD_PORTPOWERROLE_SRC == Ports[PortNum].params->PE_PowerRole)
-      {
-        /* Enable TypeCEvents Interrupts */
-        LL_UCPD_EnableIT_TypeCEventCC2(Ports[PortNum].husbpd);
-        LL_UCPD_EnableIT_TypeCEventCC1(Ports[PortNum].husbpd);
-      }
+      LL_UCPD_EnableIT_TypeCEventCC2(Ports[PortNum].husbpd);
+      LL_UCPD_EnableIT_TypeCEventCC1(Ports[PortNum].husbpd);
 #endif /* !_LOW_POWER && !USBPDM1_VCC_FEATURE_ENABLED */
 
       if (0 == PortNum)
@@ -1033,6 +1032,8 @@ uint32_t CAD_StateMachine(uint8_t PortNum, USBPD_CAD_EVENT *pEvent, CCxPin_TypeD
     {
       if ((HAL_GetTick() - _handle->CAD_tDebounce_start) >  CAD_TERROR_RECOVERY_TIME)
       {
+        (void)BSP_USBPD_PWR_VBUSDeInit(PortNum);
+
         /* Reconfigure the port
         port source  to src
         port snk     to snk
@@ -1225,9 +1226,6 @@ void CAD_Check_HW_SNK(uint8_t PortNum)
   /* Read the CC line */
   CC1_value = Ports[PortNum].husbpd->SR & UCPD_SR_TYPEC_VSTATE_CC1;
   CC2_value = Ports[PortNum].husbpd->SR & UCPD_SR_TYPEC_VSTATE_CC2;
-
-  /* Disable the C state machine */
-  SET_BIT(Ports[PortNum].husbpd->CR, UCPD_CR_CC1TCDIS | UCPD_CR_CC2TCDIS);
 #else
   CC1_value = Ports[PortNum].husbpd->SR & UCPD_SR_TYPEC_VSTATE_CC1;
   CC2_value = Ports[PortNum].husbpd->SR & UCPD_SR_TYPEC_VSTATE_CC2;
@@ -1879,8 +1877,7 @@ static uint32_t ManageStateAttached_SNK(uint8_t PortNum, USBPD_CAD_EVENT *pEvent
   }
 
 #if defined(_LOW_POWER) || defined(USBPDM1_VCC_FEATURE_ENABLED)
-  /* Disable type C state machine */
-  SET_BIT(Ports[PortNum].husbpd->CR, UCPD_CR_CC1TCDIS | UCPD_CR_CC2TCDIS);
+  /* Keep type C state machine enabled to allow wakeup from Type-C events */
 #endif /* _LOW_POWER || USBPDM1_VCC_FEATURE_ENABLED */
 
   return _timing;
